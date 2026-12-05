@@ -6,7 +6,8 @@
     <title>Production Pro Timer Logs</title>
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/128/3967/3967518.png">
     <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/128/3967/3967518.png">
-    <link rel="stylesheet" href="css/styles.css">
+    <meta name="theme-color" content="#070707">
+    <link rel="stylesheet" href="css/styles.css?v=logs-2">
 </head>
 <body>
 
@@ -14,10 +15,8 @@
     <h2>Production Logs</h2>
 
     <div class="storage-panel calibration-storage-panel">
-        <span>Storage: <strong id="storageStatus">Folder not connected</strong></span>
-        <small>Select the `data` folder located next to this application.</small>
-        <button id="connectStorageBtn" class="secondary-btn">CONNECT DATA FOLDER</button>
-        <button id="disconnectStorageBtn" class="secondary-btn reset-btn">DISCONNECT</button>
+        <span>Storage: <strong id="storageStatus">Browser storage</strong></span>
+        <small>Data is saved locally in this browser.</small>
     </div>
 
     <div class="results compact-results">
@@ -39,6 +38,7 @@
                     <th>Factor</th>
                     <th>Real MP</th>
                     <th>Estimate</th>
+                    <th scope="col" aria-label="Actions"></th>
                 </tr>
             </thead>
             <tbody id="allLogRows"></tbody>
@@ -54,10 +54,9 @@
 <p class="footer">Production Pro Timer By Damizon | MIT License 2026</p>
 
 <script src="js/format.js"></script>
-<script src="js/calculator.js"></script>
-<script src="js/storage-local.js"></script>
-<script src="js/storage-file.js"></script>
-<script src="js/storage-manager.js"></script>
-<script src="js/logs.js"></script>
+<script src="js/calculator.js?v=profile-1"></script>
+<script src="js/storage-local.js?v=logs-2"></script>
+<script src="js/storage-manager.js?v=logs-2"></script>
+<script src="js/logs.js?v=logs-2"></script>
 </body>
 </html>

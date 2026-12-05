@@ -9,71 +9,28 @@
     async function init() {
         cacheElements();
         await storage.init(calculator.DEFAULT_SETTINGS);
-        bindEvents();
         renderStorageStatus();
         await renderLogs();
     }
 
     function cacheElements() {
         elements.storageStatus = document.getElementById('storageStatus');
-        elements.connectStorageBtn = document.getElementById('connectStorageBtn');
-        elements.disconnectStorageBtn = document.getElementById('disconnectStorageBtn');
         elements.logCount = document.getElementById('logCount');
         elements.latestLogTime = document.getElementById('latestLogTime');
         elements.allLogRows = document.getElementById('allLogRows');
     }
 
-    function bindEvents() {
-        elements.connectStorageBtn.addEventListener('click', connectSharedStorage);
-        elements.disconnectStorageBtn.addEventListener('click', disconnectSharedStorage);
-    }
-
-    async function connectSharedStorage() {
-        try {
-            await storage.connectSharedFolder(calculator.DEFAULT_SETTINGS);
-            renderStorageStatus();
-            await renderLogs();
-        } catch (error) {
-            alert(error.message || 'Shared data folder connection failed.');
-        }
-    }
-
-    async function disconnectSharedStorage() {
-        await storage.disconnectSharedFolder();
-        renderStorageStatus();
-        await renderLogs();
-    }
-
     function renderStorageStatus() {
-        const status = storage.getStorageStatus();
-
-        elements.storageStatus.innerText = getStorageStatusLabel(status);
-        elements.connectStorageBtn.innerText = status.sharedRemembered ? 'RECONNECT DATA FOLDER' : 'CONNECT DATA FOLDER';
-        elements.connectStorageBtn.disabled = !status.sharedSupported;
-        elements.disconnectStorageBtn.disabled = !status.sharedConnected;
-    }
-
-    function getStorageStatusLabel(status) {
-        if (status.sharedConnected) {
-            return 'Shared Data Folder';
-        }
-
-        if (status.sharedRemembered) {
-            return 'Data folder remembered';
-        }
-
-        return 'Folder not connected';
+        elements.storageStatus.innerText = 'Browser storage';
     }
 
     async function renderLogs() {
         const logs = await storage.loadAllHistory();
-        const newestFirst = logs.slice().reverse();
-
         elements.logCount.innerText = logs.length.toString();
-        elements.latestLogTime.innerText = newestFirst.length ? formatCreatedAt(newestFirst[0]) : '-';
+        elements.latestLogTime.innerText = logs.length ? formatCreatedAt(logs[0]) : '-';
         elements.allLogRows.innerHTML = '';
 
-        newestFirst.forEach((entry) => {
+        logs.forEach((entry, index) => {
             const row = document.createElement('tr');
             row.innerHTML = `<td>${escapeHtml(formatCreatedAt(entry))}</td>
                              <td>${escapeHtml(entry.id || '-')}</td>
@@ -83,7 +40,31 @@
                              <td>${escapeHtml(formatIdealEstimate(entry))}</td>
                              <td>${escapeHtml(entry.factor || '-')}</td>
                              <td>${escapeHtml(entry.mp || '-')}</td>
-                             <td>${escapeHtml(formatRealEstimate(entry))}</td>`;
+                             <td>${escapeHtml(formatRealEstimate(entry))}</td>
+                             <td>
+                                 <button type="button" class="log-delete-btn" title="Delete log">
+                                     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none"
+                                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                         <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>
+                                     </svg>
+                                 </button>
+                             </td>`;
+            const deleteButton = row.querySelector('.log-delete-btn');
+            deleteButton.setAttribute('aria-label', entry.id ? 'Delete log for ' + entry.id : 'Delete log');
+            deleteButton.addEventListener('click', async () => {
+                if (!confirm('Delete this log entry?')) {
+                    return;
+                }
+
+                try {
+                    if (!storage.deleteHistoryEntry(index, logs)) {
+                        alert('The log list changed. Select the entry again.');
+                    }
+                    await renderLogs();
+                } catch (error) {
+                    alert('The log could not be updated.');
+                }
+            });
             elements.allLogRows.appendChild(row);
         });
     }

@@ -63,8 +63,6 @@
         elements.realEstDec = document.getElementById('realEstDec');
         elements.activeCalibration = document.getElementById('activeCalibration');
         elements.storageStatus = document.getElementById('storageStatus');
-        elements.connectStorageBtn = document.getElementById('connectStorageBtn');
-        elements.disconnectStorageBtn = document.getElementById('disconnectStorageBtn');
     }
 
     function bindEvents() {
@@ -74,8 +72,6 @@
         elements.mainBtn.addEventListener('click', () => timer.toggle());
         elements.resetBtn.addEventListener('click', resetAll);
         elements.saveBtn.addEventListener('click', saveToLog);
-        elements.connectStorageBtn.addEventListener('click', connectSharedStorage);
-        elements.disconnectStorageBtn.addEventListener('click', disconnectSharedStorage);
 
         [elements.hours, elements.minutes, elements.seconds].forEach((input) => {
             input.addEventListener('change', manualInput);
@@ -164,49 +160,8 @@
         elements.activeCalibration.innerText = activeCalibrationPreset.name;
     }
 
-    async function connectSharedStorage() {
-        try {
-            await storage.connectSharedFolder(calculator.DEFAULT_SETTINGS);
-            activeCalibrationPreset = await storage.loadActiveCalibrationPreset(calculator.DEFAULT_SETTINGS);
-            calibrationSettings = activeCalibrationPreset.settings;
-            renderStorageStatus();
-            renderActiveCalibration();
-            updateLogDisplay(await storage.loadHistory());
-            calculate();
-        } catch (error) {
-            alert(error.message || 'Shared data folder connection failed.');
-        }
-    }
-
-    async function disconnectSharedStorage() {
-        await storage.disconnectSharedFolder();
-        activeCalibrationPreset = await storage.loadActiveCalibrationPreset(calculator.DEFAULT_SETTINGS);
-        calibrationSettings = activeCalibrationPreset.settings;
-        renderStorageStatus();
-        renderActiveCalibration();
-        updateLogDisplay(await storage.loadHistory());
-        calculate();
-    }
-
     function renderStorageStatus() {
-        const status = storage.getStorageStatus();
-
-        elements.storageStatus.innerText = getStorageStatusLabel(status);
-        elements.connectStorageBtn.innerText = status.sharedRemembered ? 'RECONNECT DATA FOLDER' : 'CONNECT DATA FOLDER';
-        elements.connectStorageBtn.disabled = !status.sharedSupported;
-        elements.disconnectStorageBtn.disabled = !status.sharedConnected;
-    }
-
-    function getStorageStatusLabel(status) {
-        if (status.sharedConnected) {
-            return 'Shared Data Folder';
-        }
-
-        if (status.sharedRemembered) {
-            return 'Data folder remembered';
-        }
-
-        return 'Folder not connected';
+        elements.storageStatus.innerText = 'Browser storage';
     }
 
     async function saveToLog() {
@@ -238,7 +193,7 @@
             updateLogDisplay(history);
             alert('Log saved.');
         } catch (error) {
-            alert(error.message || 'Shared data folder is not connected.');
+            alert(error.message || 'The log could not be saved in browser storage.');
         }
     }
 

@@ -31,9 +31,8 @@ The app is designed to run as static files. You can open `index.html` directly f
     |-- calibration.js      # Calibration page logic
     |-- format.js           # Time formatting helpers
     |-- logs.js             # Full log viewer
-    |-- storage-file.js     # shared data folder persistence
     |-- storage-local.js    # localStorage persistence
-    |-- storage-manager.js  # storage mode selection
+    |-- storage-manager.js  # browser storage facade
     `-- timer.js            # Timer state and elapsed time handling
 ```
 
@@ -53,25 +52,13 @@ index.html
 
 Open `calibration.html` or use the `Calibration` link from the main app.
 
-Calibration controls:
+The `Production Losses` slider runs from 0 (low losses) through 50 (the preset baseline) to 100 (high losses). It adjusts the base allowance, maximum dynamic allowance, curve shape and batch sensitivity together. The preset's shift length stays fixed. Older presets start at 50 and keep their original estimates.
 
-- `Base Allowance` - fixed percentage added to every real estimate.
-- `Max Factor` - maximum dynamic allowance inside the shift curve.
-- `Ramp Curve` - controls how quickly the dynamic factor grows.
-- `Batch Sensitivity` - controls how strongly sample size affects the dynamic factor.
-- `Shift Hours` - length of one allowance cycle before the curve resets.
-
-The `AUTO-FIT BASE` button uses a known calculated-vs-actual job result to set `Base Allowance`. For example:
-
-```text
-Calculated: 3.90 h
-Actual:     5.05 h
-Correction: +29.5%
-```
+To fit the slider to a completed job, enter the sample quantity, total quantity, sample time and actual hours under **Test Estimate**, then choose `AUTO-FIT PROFILE`. The slider moves to the setting with the closest estimate within its range. Check **Error vs Actual** before saving the preset.
 
 ## Calibration Presets
 
-Calibration presets are stored in the active storage mode.
+Calibration presets are stored locally in the browser.
 
 You can:
 
@@ -85,39 +72,13 @@ The active preset name is shown on the main timer page.
 
 ## Storage Notes
 
-The app requires shared file storage for production data:
-
-- `Shared Data Folder` - user-approved file storage through the File System Access API.
-
-Older versions used browser `localStorage` under these keys, but production data should now be stored only in the shared `data` folder:
+The app stores production data in browser `localStorage` under these keys:
 
 - activity log: `genericProdLog`
 - calibration presets: `prodTimerCalibrationPresets`
 - active preset: `prodTimerActiveCalibrationPresetId`
 
-Because the app runs as plain static HTML, the browser cannot silently write files next to `index.html`, even if the folder is writable through Samba. To write shared files, use `Connect Data Folder` and select the `data` folder. Browsers do not allow the app to preselect the exact folder path automatically.
-
-## Shared Data Folder
-
-The repository includes a reserved `data/` folder:
-
-```text
-data/
-|-- README.md
-|-- calibration-presets.json
-|-- active-calibration.json
-`-- production-log.jsonl
-```
-
-This folder is the shared storage location for production use. Each workstation should click `Connect Data Folder` and select the same `data` folder next to `index.html`.
-
-Initial shared files:
-
-- `data/calibration-presets.json` - default calibration preset seed.
-- `data/active-calibration.json` - active shared preset pointer.
-- `data/production-log.jsonl` - append-style production log file.
-
-Browser support note: shared folder storage requires File System Access API support, which is available in Chromium-based browsers such as Chrome and Edge. If unsupported or disconnected, the app falls back to local browser storage.
+Data remains on the current browser profile and device. Clearing site data or browser storage removes the saved logs and calibration presets.
 
 ## License
 

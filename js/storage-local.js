@@ -7,11 +7,11 @@
     const DEFAULT_PRESET_ID = 'default';
 
     function loadHistory() {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        return loadAllHistory().slice(0, HISTORY_LIMIT);
     }
 
     function loadAllHistory() {
-        return loadHistory();
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
     }
 
     function saveHistory(history) {
@@ -19,15 +19,22 @@
     }
 
     function addHistoryEntry(entry) {
-        const history = loadHistory();
+        const history = loadAllHistory();
         history.unshift(entry);
 
-        if (history.length > HISTORY_LIMIT) {
-            history.pop();
+        saveHistory(history);
+        return loadHistory();
+    }
+
+    function deleteHistoryEntry(index, displayedHistory) {
+        const history = loadAllHistory();
+        if (JSON.stringify(history) !== JSON.stringify(displayedHistory)) {
+            return false;
         }
 
+        history.splice(index, 1);
         saveHistory(history);
-        return history;
+        return true;
     }
 
     function loadCalibrationSettings(defaultSettings) {
@@ -136,6 +143,7 @@
         loadAllHistory,
         saveHistory,
         addHistoryEntry,
+        deleteHistoryEntry,
         loadCalibrationSettings,
         saveCalibrationSettings,
         loadCalibrationPresets,

@@ -6,7 +6,8 @@
     <title>Production Pro Timer Calibration</title>
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/128/3967/3967518.png">
     <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/128/3967/3967518.png">
-    <link rel="stylesheet" href="css/styles.css">
+    <meta name="theme-color" content="#070707">
+    <link rel="stylesheet" href="css/styles.css?v=lab-1">
 </head>
 <body>
 
@@ -14,10 +15,8 @@
     <h2>Calibration</h2>
 
     <div class="storage-panel calibration-storage-panel">
-        <span>Storage: <strong id="storageStatus">Folder not connected</strong></span>
-        <small>Select the `data` folder located next to this application.</small>
-        <button id="connectStorageBtn" class="secondary-btn">CONNECT DATA FOLDER</button>
-        <button id="disconnectStorageBtn" class="secondary-btn reset-btn">DISCONNECT</button>
+        <span>Storage: <strong id="storageStatus">Browser storage</strong></span>
+        <small id="storageHint">Data is saved locally in this browser.</small>
     </div>
 
     <div class="calibration-section preset-section">
@@ -43,66 +42,17 @@
         </div>
     </div>
 
-    <div class="results compact-results">
-        <h4>Known Job Check</h4>
-        <div class="flex-group">
-            <div class="input-group">
-                <label for="knownCalculated">Calculated Hours</label>
-                <input type="number" id="knownCalculated" value="3.90" min="0" step="0.01">
-            </div>
-            <div class="input-group">
-                <label for="knownActual">Actual Hours</label>
-                <input type="number" id="knownActual" value="5.05" min="0" step="0.01">
-            </div>
-        </div>
-        <p>Required Correction: <strong id="knownCorrection" class="real-prod">+29.5%</strong></p>
-    </div>
-
     <div class="calibration-section">
-        <h3>Model Settings</h3>
-
+        <h3>Calibration Profile</h3>
         <div class="slider-group">
             <div class="slider-header">
-                <label for="baseAllowance">Base Allowance</label>
-                <strong><span id="baseAllowanceValue">0</span>%</strong>
+                <label for="profileLevel">Production Losses</label>
+                <output id="profileLevelValue" for="profileLevel">50</output>
             </div>
-            <input type="range" id="baseAllowance" min="0" max="60" step="0.5">
+            <input type="range" id="profileLevel" min="0" max="100" step="1" value="50" aria-describedby="profileHint">
+            <p id="profileHint">0 Low losses · 50 Preset baseline · 100 High losses</p>
+            <p>Preset shift length: <strong id="shiftHoursValue">9</strong> h</p>
         </div>
-
-        <div class="slider-group">
-            <div class="slider-header">
-                <label for="maxFactor">Max Factor</label>
-                <strong><span id="maxFactorValue">89</span>%</strong>
-            </div>
-            <input type="range" id="maxFactor" min="0" max="150" step="1">
-        </div>
-
-        <div class="slider-group">
-            <div class="slider-header">
-                <label for="rampCurve">Ramp Curve</label>
-                <strong><span id="rampCurveValue">1.0</span>x</strong>
-            </div>
-            <input type="range" id="rampCurve" min="0.5" max="3" step="0.1">
-        </div>
-
-        <div class="slider-group">
-            <div class="slider-header">
-                <label for="batchSensitivity">Batch Sensitivity</label>
-                <strong><span id="batchSensitivityValue">100</span>%</strong>
-            </div>
-            <input type="range" id="batchSensitivity" min="0" max="100" step="1">
-        </div>
-
-        <details class="advanced-settings">
-            <summary>Advanced</summary>
-            <div class="slider-group">
-                <div class="slider-header">
-                    <label for="shiftHours">Shift Hours</label>
-                    <strong><span id="shiftHoursValue">9</span> h</strong>
-                </div>
-                <input type="range" id="shiftHours" min="6" max="12" step="0.5">
-            </div>
-        </details>
     </div>
 
     <div class="calibration-section">
@@ -114,14 +64,14 @@
             </div>
             <div class="input-group">
                 <label for="totalQty">Total Qty</label>
-                <input type="number" id="totalQty" value="1" min="1">
+                <input type="number" id="totalQty" value="2" min="1">
             </div>
         </div>
 
         <div class="flex-group">
             <div class="input-group">
                 <label for="sampleMinutes">Sample Time Min</label>
-                <input type="number" id="sampleMinutes" value="234" min="0" step="0.1">
+                <input type="number" id="sampleMinutes" value="117" min="0" step="0.1">
             </div>
             <div class="input-group">
                 <label for="actualHours">Actual Hours</label>
@@ -140,7 +90,7 @@
 
     <div class="btn-row">
         <button id="loadDefaultsBtn" class="secondary-btn reset-btn">LOAD DEFAULT</button>
-        <button id="autoFitBtn" class="secondary-btn">AUTO-FIT BASE</button>
+        <button id="autoFitBtn" class="secondary-btn">AUTO-FIT PROFILE</button>
     </div>
 </div>
 
@@ -152,10 +102,9 @@
 <p class="footer">Production Pro Timer By Damizon | MIT License 2026</p>
 
 <script src="js/format.js"></script>
-<script src="js/calculator.js"></script>
-<script src="js/storage-local.js"></script>
-<script src="js/storage-file.js"></script>
-<script src="js/storage-manager.js"></script>
-<script src="js/calibration.js"></script>
+<script src="js/calculator.js?v=profile-2"></script>
+<script src="js/storage-local.js?v=profile-2"></script>
+<script src="js/storage-manager.js?v=profile-2"></script>
+<script src="js/calibration.js?v=profile-2"></script>
 </body>
 </html>

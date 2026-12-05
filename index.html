@@ -14,55 +14,58 @@ Github: https://github.com/Damizon
     <title>Production Pro Timer</title>
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/128/3967/3967518.png">
     <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/128/3967/3967518.png">
-    <link rel="stylesheet" href="css/styles.css">
+    <meta name="theme-color" content="#070707">
+    <link rel="stylesheet" href="css/styles.css?v=lab-2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ProdTimer">
     <meta name="mobile-web-app-capable" content="yes">
 </head>
-<body>
+<body class="timer-page">
 
-<div class="card">
-    <h2>Production Pro Timer</h2>
+<div class="card timer-card">
+    <h2>Production <span>Pro Timer</span></h2>
 
-    <div class="input-group">
-        <label for="orderRef">Job Ref:</label>
-        <input type="text" id="orderRef" placeholder="e.g. 004421">
-    </div>
-
-    <div class="flex-group">
+    <div class="timer-controls">
         <div class="input-group">
-            <label for="testQty">Sample Qty:</label>
-            <input type="number" id="testQty" value="1">
+            <label for="orderRef">Job Ref:</label>
+            <input type="text" id="orderRef" placeholder="e.g. 004421">
         </div>
-        <div class="input-group">
-            <label for="totalQty">Total Order Qty:</label>
-            <input type="number" id="totalQty" value="1">
-        </div>
-    </div>
 
-    <div class="timer-panel">
-        <div class="timer-unit">
-            <input type="number" id="h" class="timer-input" value="00">
-            <div class="timer-label">HH</div>
+        <div class="flex-group">
+            <div class="input-group">
+                <label for="testQty">Sample Qty:</label>
+                <input type="number" id="testQty" value="1">
+            </div>
+            <div class="input-group">
+                <label for="totalQty">Total Order Qty:</label>
+                <input type="number" id="totalQty" value="1">
+            </div>
         </div>
-        <div class="separator">:</div>
-        <div class="timer-unit">
-            <input type="number" id="m" class="timer-input" value="00">
-            <div class="timer-label">MM</div>
-        </div>
-        <div class="separator">:</div>
-        <div class="timer-unit">
-            <input type="number" id="s" class="timer-input" value="00">
-            <div class="timer-label">SS</div>
-        </div>
-    </div>
 
-    <button id="mainBtn" class="main-btn start">START / PAUSE</button>
+        <div class="timer-panel">
+            <div class="timer-unit">
+                <input type="number" id="h" class="timer-input" value="00">
+                <div class="timer-label">HH</div>
+            </div>
+            <div class="separator">:</div>
+            <div class="timer-unit">
+                <input type="number" id="m" class="timer-input" value="00">
+                <div class="timer-label">MM</div>
+            </div>
+            <div class="separator">:</div>
+            <div class="timer-unit">
+                <input type="number" id="s" class="timer-input" value="00">
+                <div class="timer-label">SS</div>
+            </div>
+        </div>
 
-    <div class="btn-row">
-        <button id="resetBtn" class="secondary-btn reset-btn">RESET ALL</button>
-        <button id="saveBtn" class="secondary-btn save-btn">SAVE LOG</button>
+        <button id="mainBtn" class="main-btn start">START / PAUSE</button>
+
+        <div class="btn-row">
+            <button id="resetBtn" class="secondary-btn reset-btn">RESET ALL</button>
+            <button id="saveBtn" class="secondary-btn save-btn">SAVE LOG</button>
+        </div>
     </div>
 
     <div class="results">
@@ -85,10 +88,8 @@ Github: https://github.com/Damizon
 <div class="history">
     <h3>Activity Log (Last 5)</h3>
     <div class="storage-panel">
-        <span>Storage: <strong id="storageStatus">Folder not connected</strong></span>
-        <small>Select the `data` folder located next to this application.</small>
-        <button id="connectStorageBtn" class="secondary-btn">CONNECT DATA FOLDER</button>
-        <button id="disconnectStorageBtn" class="secondary-btn reset-btn">DISCONNECT</button>
+        <span>Storage: <strong id="storageStatus">Browser storage</strong></span>
+        <small>Data is saved locally in this browser.</small>
     </div>
     <div id="logContainer"></div>
 </div>
@@ -101,9 +102,8 @@ Github: https://github.com/Damizon
 <p class="footer">Production Pro Timer By Damizon | MIT License 2026</p>
 
 <script src="js/format.js"></script>
-<script src="js/calculator.js"></script>
+<script src="js/calculator.js?v=profile-1"></script>
 <script src="js/storage-local.js"></script>
-<script src="js/storage-file.js"></script>
 <script src="js/storage-manager.js"></script>
 <script src="js/timer.js"></script>
 <script src="js/app.js"></script>

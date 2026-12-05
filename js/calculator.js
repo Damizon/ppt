@@ -4,11 +4,12 @@
         maxFactor: 89,
         baseAllowance: 0,
         rampCurve: 1,
-        batchSensitivity: 100
+        batchSensitivity: 100,
+        profileLevel: 50
     };
 
     function calculateProductionEstimate(input, settings = DEFAULT_SETTINGS) {
-        const activeSettings = normalizeSettings(settings);
+        const activeSettings = getProfileSettings(settings);
         const testQty = Number.parseFloat(input.testQty) || 1;
         const totalQty = Number.parseFloat(input.totalQty) || 0;
         const seconds = Number(input.elapsedMs || 0) / 1000;
@@ -77,8 +78,39 @@
             maxFactor: numberOrDefault(settings.maxFactor, DEFAULT_SETTINGS.maxFactor),
             baseAllowance: numberOrDefault(settings.baseAllowance, DEFAULT_SETTINGS.baseAllowance),
             rampCurve: numberOrDefault(settings.rampCurve, DEFAULT_SETTINGS.rampCurve),
-            batchSensitivity: numberOrDefault(settings.batchSensitivity, DEFAULT_SETTINGS.batchSensitivity)
+            batchSensitivity: numberOrDefault(settings.batchSensitivity, DEFAULT_SETTINGS.batchSensitivity),
+            profileLevel: clamp(Math.round(numberOrDefault(settings.profileLevel, DEFAULT_SETTINGS.profileLevel)), 0, 100)
         };
+    }
+
+    function getProfileSettings(settings) {
+        const baseline = normalizeSettings(settings);
+        const { baseAllowance, maxFactor, rampCurve, batchSensitivity, profileLevel } = baseline;
+        const strength = (profileLevel - 50) / 50;
+        const fraction = Math.abs(strength);
+        const endpoint = strength < 0 ? {
+            baseAllowance: baseAllowance * 0.5,
+            maxFactor: maxFactor * 0.5,
+            rampCurve: rampCurve + 0.5,
+            batchSensitivity: 100
+        } : {
+            baseAllowance: baseAllowance + 40,
+            maxFactor: maxFactor * 1.35,
+            rampCurve: rampCurve * 0.7,
+            batchSensitivity: batchSensitivity * 0.65
+        };
+
+        return {
+            shiftHours: baseline.shiftHours,
+            baseAllowance: interpolate(baseAllowance, endpoint.baseAllowance, fraction),
+            maxFactor: interpolate(maxFactor, endpoint.maxFactor, fraction),
+            rampCurve: interpolate(rampCurve, endpoint.rampCurve, fraction),
+            batchSensitivity: interpolate(batchSensitivity, endpoint.batchSensitivity, fraction)
+        };
+    }
+
+    function interpolate(from, to, fraction) {
+        return from + (to - from) * fraction;
     }
 
     function numberOrDefault(value, fallback) {

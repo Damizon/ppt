@@ -6,42 +6,41 @@
     let presets = [];
     let selectedPresetId;
     let activePresetId;
+    let baselineSettings;
 
     window.addEventListener('DOMContentLoaded', init);
 
     async function init() {
         cacheElements();
-        await storage.init(calculator.DEFAULT_SETTINGS);
-        presets = await storage.loadCalibrationPresets(calculator.DEFAULT_SETTINGS);
-        activePresetId = (await storage.loadActiveCalibrationPreset(calculator.DEFAULT_SETTINGS)).id;
+        const defaults = calculator.DEFAULT_SETTINGS;
+        try {
+            await storage.init(defaults);
+            presets = await storage.loadCalibrationPresets(defaults);
+            activePresetId = (await storage.loadActiveCalibrationPreset(defaults)).id;
+        } catch (error) {
+            console.warn('Could not load calibration presets.', error);
+            activePresetId = storage.DEFAULT_PRESET_ID;
+            presets = [{ id: activePresetId, name: 'Default', settings: defaults }];
+            elements.storageStatus.innerText = 'Presets unavailable';
+            elements.storageHint.innerText = 'You can still calculate a test estimate.';
+            elements.loadPresetBtn.disabled = true;
+            elements.saveAsPresetBtn.disabled = true;
+        }
         selectedPresetId = activePresetId;
         bindEvents();
-        renderStorageStatus();
         renderPresetOptions();
         loadPreset(selectedPresetId);
-        updateKnownJob();
-        updatePreview();
     }
 
     function cacheElements() {
         [
-            'baseAllowance',
-            'maxFactor',
-            'rampCurve',
-            'batchSensitivity',
-            'shiftHours',
+            'profileLevel',
+            'profileLevelValue',
+            'shiftHoursValue',
             'sampleQty',
             'totalQty',
             'sampleMinutes',
             'actualHours',
-            'baseAllowanceValue',
-            'maxFactorValue',
-            'rampCurveValue',
-            'batchSensitivityValue',
-            'shiftHoursValue',
-            'knownCalculated',
-            'knownActual',
-            'knownCorrection',
             'previewIdeal',
             'previewReal',
             'previewFactor',
@@ -56,24 +55,15 @@
             'loadDefaultsBtn',
             'autoFitBtn',
             'storageStatus',
-            'connectStorageBtn',
-            'disconnectStorageBtn'
+            'storageHint'
         ].forEach((id) => {
             elements[id] = document.getElementById(id);
         });
     }
 
     function bindEvents() {
-        getSettingInputs().forEach((input) => {
+        [elements.profileLevel, elements.sampleQty, elements.totalQty, elements.sampleMinutes, elements.actualHours].forEach((input) => {
             input.addEventListener('input', updatePreview);
-        });
-
-        [elements.sampleQty, elements.totalQty, elements.sampleMinutes, elements.actualHours].forEach((input) => {
-            input.addEventListener('input', updatePreview);
-        });
-
-        [elements.knownCalculated, elements.knownActual].forEach((input) => {
-            input.addEventListener('input', updateKnownJob);
         });
 
         elements.presetSelect.addEventListener('change', () => {
@@ -89,8 +79,6 @@
         elements.saveAsPresetBtn.addEventListener('click', saveAsNewPreset);
         elements.updatePresetBtn.addEventListener('click', updateSelectedPreset);
         elements.deletePresetBtn.addEventListener('click', deleteSelectedPreset);
-        elements.connectStorageBtn.addEventListener('click', connectSharedStorage);
-        elements.disconnectStorageBtn.addEventListener('click', disconnectSharedStorage);
 
         elements.loadDefaultsBtn.addEventListener('click', () => {
             setSettings(calculator.DEFAULT_SETTINGS);
@@ -98,7 +86,7 @@
             updatePreview();
         });
 
-        elements.autoFitBtn.addEventListener('click', autoFitBaseAllowance);
+        elements.autoFitBtn.addEventListener('click', autoFitProfile);
     }
 
     function renderPresetOptions() {
@@ -136,51 +124,6 @@
         updatePreview();
     }
 
-    async function connectSharedStorage() {
-        try {
-            await storage.connectSharedFolder(calculator.DEFAULT_SETTINGS);
-            presets = await storage.loadCalibrationPresets(calculator.DEFAULT_SETTINGS);
-            activePresetId = (await storage.loadActiveCalibrationPreset(calculator.DEFAULT_SETTINGS)).id;
-            selectedPresetId = activePresetId;
-            renderStorageStatus();
-            renderPresetOptions();
-            loadPreset(selectedPresetId);
-        } catch (error) {
-            alert(error.message || 'Shared data folder connection failed.');
-        }
-    }
-
-    async function disconnectSharedStorage() {
-        await storage.disconnectSharedFolder();
-        presets = await storage.loadCalibrationPresets(calculator.DEFAULT_SETTINGS);
-        activePresetId = (await storage.loadActiveCalibrationPreset(calculator.DEFAULT_SETTINGS)).id;
-        selectedPresetId = activePresetId;
-        renderStorageStatus();
-        renderPresetOptions();
-        loadPreset(selectedPresetId);
-    }
-
-    function renderStorageStatus() {
-        const status = storage.getStorageStatus();
-
-        elements.storageStatus.innerText = getStorageStatusLabel(status);
-        elements.connectStorageBtn.innerText = status.sharedRemembered ? 'RECONNECT DATA FOLDER' : 'CONNECT DATA FOLDER';
-        elements.connectStorageBtn.disabled = !status.sharedSupported;
-        elements.disconnectStorageBtn.disabled = !status.sharedConnected;
-    }
-
-    function getStorageStatusLabel(status) {
-        if (status.sharedConnected) {
-            return 'Shared Data Folder';
-        }
-
-        if (status.sharedRemembered) {
-            return 'Data folder remembered';
-        }
-
-        return 'Folder not connected';
-    }
-
     async function saveAsNewPreset() {
         const preset = storage.createCalibrationPreset(readPresetName(), readSettings());
 
@@ -195,7 +138,7 @@
             presets = presets.filter((item) => item.id !== preset.id);
             selectedPresetId = activePresetId;
             renderPresetOptions();
-            alert(error.message || 'Shared data folder is not connected.');
+            alert(error.message || 'The preset could not be saved in browser storage.');
         }
     }
 
@@ -219,7 +162,7 @@
             renderPresetOptions();
             alert('Calibration preset updated.');
         } catch (error) {
-            alert(error.message || 'Shared data folder is not connected.');
+            alert(error.message || 'The preset could not be saved in browser storage.');
         }
     }
 
@@ -246,7 +189,7 @@
             renderPresetOptions();
             loadPreset(selectedPresetId);
         } catch (error) {
-            alert(error.message || 'Shared data folder is not connected.');
+            alert(error.message || 'The preset could not be deleted from browser storage.');
         }
     }
 
@@ -262,105 +205,71 @@
         renderPresetActions();
     }
 
-    function updateKnownJob() {
-        const calculated = readKnownCalculatedHours();
-        const actual = readKnownActualHours();
-        const correction = calculated > 0 ? ((actual / calculated) - 1) * 100 : 0;
-
-        elements.knownCorrection.innerText = formatSignedPercent(correction);
-    }
-
     function updatePreview() {
         const settings = readSettings();
-        updateSliderLabels(settings);
+        elements.profileLevelValue.value = settings.profileLevel;
+        elements.shiftHoursValue.innerText = settings.shiftHours;
 
-        const result = calculator.calculateProductionEstimate({
-            testQty: elements.sampleQty.value,
-            totalQty: elements.totalQty.value,
-            elapsedMs: readSampleMinutes() * 60 * 1000
-        }, settings);
-
-        if (!result) {
-            return;
-        }
-
-        const actualHours = readActualHours();
-        const errorPercent = actualHours > 0
+        const input = readSample();
+        const actualHours = Number.parseFloat(elements.actualHours.value);
+        const result = input ? calculator.calculateProductionEstimate(input, settings) : null;
+        const hasActual = Number.isFinite(actualHours) && actualHours > 0;
+        const errorPercent = result && hasActual
             ? ((result.real.totalHours / actualHours) - 1) * 100
-            : 0;
+            : null;
 
-        elements.previewIdeal.innerText = result.ideal.totalHours.toFixed(2) + ' h';
-        elements.previewReal.innerText = result.real.totalHours.toFixed(2) + ' h';
-        elements.previewFactor.innerText = '+' + result.factor.percent.toFixed(1) + '%';
-        elements.previewError.innerText = formatSignedPercent(errorPercent);
+        elements.autoFitBtn.disabled = !result || !hasActual;
+        elements.previewIdeal.innerText = result ? result.ideal.totalHours.toFixed(2) + ' h' : '—';
+        elements.previewReal.innerText = result ? result.real.totalHours.toFixed(2) + ' h' : '—';
+        elements.previewFactor.innerText = result ? formatSignedPercent(result.factor.percent) : '—';
+        elements.previewError.innerText = errorPercent === null ? '—' : formatSignedPercent(errorPercent);
     }
 
-    function autoFitBaseAllowance() {
-        const calculatedHours = readKnownCalculatedHours();
-        const actualHours = readKnownActualHours();
-        if (calculatedHours <= 0 || actualHours <= 0) {
+    function autoFitProfile() {
+        const input = readSample();
+        const actualHours = Number.parseFloat(elements.actualHours.value);
+
+        if (!input || !Number.isFinite(actualHours) || actualHours <= 0) {
             return;
         }
 
-        const baseAllowance = ((actualHours / calculatedHours) - 1) * 100;
+        const settings = readSettings();
+        const currentLevel = settings.profileLevel;
+        let bestLevel = currentLevel;
+        let bestError = Math.abs(calculator.calculateProductionEstimate(input, settings).real.totalHours - actualHours);
 
-        elements.baseAllowance.value = clamp(baseAllowance, 0, 60).toFixed(1);
+        for (let level = 0; level <= 100; level += 1) {
+            const result = calculator.calculateProductionEstimate(input, { ...settings, profileLevel: level });
+            const error = Math.abs(result.real.totalHours - actualHours);
+            if (error < bestError || (error === bestError && Math.abs(level - currentLevel) < Math.abs(bestLevel - currentLevel))) {
+                bestError = error;
+                bestLevel = level;
+            }
+        }
+
+        elements.profileLevel.value = bestLevel;
         updatePreview();
     }
 
     function readSettings() {
-        return calculator.normalizeSettings({
-            baseAllowance: elements.baseAllowance.value,
-            maxFactor: elements.maxFactor.value,
-            rampCurve: elements.rampCurve.value,
-            batchSensitivity: elements.batchSensitivity.value,
-            shiftHours: elements.shiftHours.value
-        });
+        return { ...baselineSettings, profileLevel: Number(elements.profileLevel.value) };
     }
 
     function setSettings(settings) {
-        const normalized = calculator.normalizeSettings(settings);
-
-        elements.baseAllowance.value = normalized.baseAllowance;
-        elements.maxFactor.value = normalized.maxFactor;
-        elements.rampCurve.value = normalized.rampCurve;
-        elements.batchSensitivity.value = normalized.batchSensitivity;
-        elements.shiftHours.value = normalized.shiftHours;
-        updateSliderLabels(normalized);
+        baselineSettings = calculator.normalizeSettings(settings);
+        elements.profileLevel.value = baselineSettings.profileLevel;
     }
 
-    function updateSliderLabels(settings) {
-        elements.baseAllowanceValue.innerText = settings.baseAllowance.toFixed(1);
-        elements.maxFactorValue.innerText = settings.maxFactor.toFixed(0);
-        elements.rampCurveValue.innerText = settings.rampCurve.toFixed(1);
-        elements.batchSensitivityValue.innerText = settings.batchSensitivity.toFixed(0);
-        elements.shiftHoursValue.innerText = settings.shiftHours.toFixed(1).replace('.0', '');
-    }
+    function readSample() {
+        const testQty = Number.parseFloat(elements.sampleQty.value);
+        const totalQty = Number.parseFloat(elements.totalQty.value);
+        const sampleMinutes = Number.parseFloat(elements.sampleMinutes.value);
 
-    function getSettingInputs() {
-        return [
-            elements.baseAllowance,
-            elements.maxFactor,
-            elements.rampCurve,
-            elements.batchSensitivity,
-            elements.shiftHours
-        ];
-    }
+        if (testQty >= 1 && totalQty >= 1 && sampleMinutes > 0) {
+            return { testQty, totalQty, elapsedMs: sampleMinutes * 60 * 1000 };
+        }
 
-    function readSampleMinutes() {
-        return Number.parseFloat(elements.sampleMinutes.value) || 0;
-    }
-
-    function readActualHours() {
-        return Number.parseFloat(elements.actualHours.value) || 0;
-    }
-
-    function readKnownCalculatedHours() {
-        return Number.parseFloat(elements.knownCalculated.value) || 0;
-    }
-
-    function readKnownActualHours() {
-        return Number.parseFloat(elements.knownActual.value) || 0;
+        return null;
     }
 
     function readPresetName() {
@@ -381,7 +290,4 @@
         return prefix + value.toFixed(1) + '%';
     }
 
-    function clamp(value, min, max) {
-        return Math.min(Math.max(value, min), max);
-    }
 })();
